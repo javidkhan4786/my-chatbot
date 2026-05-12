@@ -1,9 +1,32 @@
 let qaData = [];
 
+let inferredGitHub = { owner: '', repo: '' };
+
 // Load Q&A data when page loads
 document.addEventListener('DOMContentLoaded', () => {
+    inferGitHubRepoSettings();
     loadQAData();
 });
+
+function inferGitHubRepoSettings() {
+    try {
+        const host = window.location.hostname;
+        const rawPath = window.location.pathname.replace(/^\/|\/$/g, '');
+
+        if (host.endsWith('.github.io')) {
+            const owner = host.slice(0, host.indexOf('.github.io'));
+            const repo = rawPath.split('/')[0] || '';
+            inferredGitHub = { owner, repo };
+
+            const ownerInput = document.getElementById('githubOwner');
+            const repoInput = document.getElementById('githubRepo');
+            if (ownerInput && !ownerInput.value.trim()) ownerInput.value = owner;
+            if (repoInput && !repoInput.value.trim()) repoInput.value = repo;
+        }
+    } catch (error) {
+        console.warn('Could not infer GitHub repo settings:', error);
+    }
+}
 
 async function loadQAData() {
     try {
@@ -183,12 +206,18 @@ async function saveQA() {
  * Get GitHub settings from the form
  */
 function getGitHubSettings() {
+    const ownerField = document.getElementById('githubOwner');
+    const repoField = document.getElementById('githubRepo');
+    const branchField = document.getElementById('githubBranch');
+    const tokenField = document.getElementById('githubToken');
+    const autoSaveField = document.getElementById('githubAutoSave');
+
     return {
-        owner: document.getElementById('githubOwner').value.trim(),
-        repo: document.getElementById('githubRepo').value.trim(),
-        branch: document.getElementById('githubBranch').value.trim() || 'main',
-        token: document.getElementById('githubToken').value.trim(),
-        autoSave: document.getElementById('githubAutoSave').checked
+        owner: (ownerField && ownerField.value.trim()) || inferredGitHub.owner,
+        repo: (repoField && repoField.value.trim()) || inferredGitHub.repo,
+        branch: (branchField && branchField.value.trim()) || 'main',
+        token: tokenField ? tokenField.value.trim() : '',
+        autoSave: autoSaveField ? autoSaveField.checked : false
     };
 }
 

@@ -117,7 +117,7 @@ The chatbot includes several functions to manage questions and answers:
 ### Available Functions
 
 - **`toggleAddQA()`** - Show/hide the Add Q&A form
-- **`saveQA()`** - Save a new question and answer to qaData and localStorage
+- **`saveQA()`** - Save a new question and answer to qaData and localStorage, and optionally push it to GitHub when auto-save is enabled
 - **`downloadQA()`** - Download all Q&As (original + added) as a JSON file
 - **`saveQAToStorage(qa)`** - Save a single Q&A pair to browser localStorage
 - **`loadQADataFromStorage()`** - Load saved Q&As from localStorage on page load
