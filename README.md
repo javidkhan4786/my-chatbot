@@ -12,7 +12,7 @@ A simple, lightweight chatbot built with HTML, CSS, and JavaScript that runs on 
 🔒 **Private** - No data collection or tracking  
 ➕ **Add Q&As Dynamically** - Add new questions and answers directly in the chatbot UI  
 📥 **Download Your Data** - Export all Q&As (original + added) as a JSON file  
-💾 **Online Save** - New Q&As are saved directly to `qa-data.json` in your GitHub repository when configured  
+💾 **Online Save** - New Q&As can be saved directly to Firebase Firestore when configured  
 
 ## Quick Start
 
@@ -41,11 +41,10 @@ You can now add new questions and answers directly in the chatbot:
 2. Enter your question and answer
 3. Click **Save Q&A**
 4. The chatbot will immediately recognize your new question
-5. If you want, enter GitHub settings and token to auto-save the new Q&A to `qa-data.json`
+5. If you want, enter Firebase settings to auto-save the new Q&A to Firestore
 6. Click **📥 Download** to export all Q&As (original + added) as a `qa-data.json` file
-7. Update your repository with the downloaded file to keep your Q&As permanently
 
-**Note:** New Q&As are saved directly to `qa-data.json` in the specified GitHub repo when GitHub save is enabled. Provide the repository owner, name, branch, and a personal access token with `repo` permissions.
+**Note:** New Q&As are saved directly to Firebase Firestore when Firebase save is enabled. Provide your Firebase web app config and ensure Firestore rules allow the app to read and write.
 
 ### 3. Customize the Appearance (Optional)
 
@@ -111,7 +110,7 @@ The chatbot includes several functions to manage questions and answers:
 ### Available Functions
 
 - **`toggleAddQA()`** - Show/hide the Add Q&A form
-- **`saveQA()`** - Save a new question and answer to qaData and localStorage, and optionally push it to GitHub when auto-save is enabled
+- **`saveQA()`** - Save a new question and answer to Firebase and update qaData when Firebase save is enabled
 - **`downloadQA()`** - Download all Q&As (original + added) as a JSON file
 - **`saveQAToStorage(qa)`** - Save a single Q&A pair to browser localStorage
 - **`loadQADataFromStorage()`** - Load saved Q&As from localStorage on page load

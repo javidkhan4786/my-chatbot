@@ -1,43 +1,16 @@
-let qaData = [];
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.16.0/firebase-app.js';
+import { getFirestore, collection, addDoc, getDocs } from 'https://www.gstatic.com/firebasejs/10.16.0/firebase-firestore.js';
 
-let inferredGitHub = { owner: '', repo: '' };
+let qaData = [];
+let firebaseDb = null;
+let firebaseInitialized = false;
+const FIREBASE_CONFIG_KEY = 'chatbotFirebaseConfig';
 
 // Load Q&A data when page loads
 document.addEventListener('DOMContentLoaded', () => {
-    inferGitHubRepoSettings();
+    loadFirebaseConfig();
     loadQAData();
 });
-
-function inferGitHubRepoSettings() {
-    try {
-        const host = window.location.hostname;
-        const rawPath = window.location.pathname.replace(/^\/|\/$/g, '');
-
-        if (host.endsWith('.github.io')) {
-            const owner = host.slice(0, host.indexOf('.github.io'));
-            const repo = rawPath.split('/')[0] || '';
-            inferredGitHub = { owner, repo };
-
-            const ownerInput = document.getElementById('githubOwner');
-            const repoInput = document.getElementById('githubRepo');
-            if (ownerInput && !ownerInput.value.trim()) ownerInput.value = owner;
-            if (repoInput && !repoInput.value.trim()) repoInput.value = repo;
-        }
-    } catch (error) {
-        console.warn('Could not infer GitHub repo settings:', error);
-    }
-}
-
-async function loadQAData() {
-    try {
-        const response = await fetch('qa-data.json');
-        qaData = await response.json();
-        console.log('Loaded Q&A data:', qaData);
-    } catch (error) {
-        console.error('Error loading Q&A data:', error);
-        addBotMessage('⚠️ Could not load Q&A data. Please check qa-data.json file.');
-    }
-}
 
 function sendMessage() {
     const userInput = document.getElementById('userInput');
@@ -159,7 +132,7 @@ function toggleAddQA() {
 }
 
 /**
- * Save a new question and answer to GitHub and update qaData
+ * Save a new question and answer to Firebase and update qaData
  */
 async function saveQA() {
     const question = document.getElementById('newQuestion').value.trim();
@@ -182,16 +155,20 @@ async function saveQA() {
         return;
     }
 
-    // Add the new Q&A only after GitHub save succeeds
-    const newQA = { question, answer };
-    const settings = getGitHubSettings();
-
-    if (!settings.autoSave || !settings.owner || !settings.repo || !settings.token) {
-        alert('GitHub save is required. Please provide repository owner, name, branch, and token.');
+    const firebaseConfig = getFirebaseConfig();
+    if (!firebaseConfig.autoSave || !isFirebaseConfigValid(firebaseConfig)) {
+        alert('Firebase save is required. Please fill all Firebase config fields and keep auto-save enabled.');
         return;
     }
 
-    const saved = await saveQAOnGitHub(newQA, settings);
+    const newQA = { question, answer, createdAt: new Date() };
+    const initialized = initializeFirebase(firebaseConfig);
+    if (!initialized) {
+        alert('Firebase initialization failed. Check your configuration.');
+        return;
+    }
+
+    const saved = await saveQAToFirebase(newQA);
     if (!saved) {
         return;
     }
@@ -203,84 +180,112 @@ async function saveQA() {
     console.log('Current Q&A data:', qaData);
 }
 
-/**
- * Get GitHub settings from the form
- */
-function getGitHubSettings() {
-    const ownerField = document.getElementById('githubOwner');
-    const repoField = document.getElementById('githubRepo');
-    const branchField = document.getElementById('githubBranch');
-    const tokenField = document.getElementById('githubToken');
-    const autoSaveField = document.getElementById('githubAutoSave');
-
+function getFirebaseConfig() {
     return {
-        owner: (ownerField && ownerField.value.trim()) || inferredGitHub.owner,
-        repo: (repoField && repoField.value.trim()) || inferredGitHub.repo,
-        branch: (branchField && branchField.value.trim()) || 'main',
-        token: tokenField ? tokenField.value.trim() : '',
-        autoSave: autoSaveField ? autoSaveField.checked : false
+        apiKey: document.getElementById('firebaseApiKey').value.trim(),
+        authDomain: document.getElementById('firebaseAuthDomain').value.trim(),
+        projectId: document.getElementById('firebaseProjectId').value.trim(),
+        storageBucket: document.getElementById('firebaseStorageBucket').value.trim(),
+        messagingSenderId: document.getElementById('firebaseMessagingSenderId').value.trim(),
+        appId: document.getElementById('firebaseAppId').value.trim(),
+        autoSave: document.getElementById('firebaseAutoSave').checked
     };
 }
 
-/**
- * Save a Q&A pair to GitHub by updating qa-data.json in the repository.
- */
-async function saveQAOnGitHub(qa, settings = null) {
-    const githubSettings = settings || getGitHubSettings();
-    if (!githubSettings.autoSave) {
-        addBotMessage('⚠️ GitHub save is disabled. Enable auto-save to save online.');
+function isFirebaseConfigValid(config) {
+    return config.apiKey && config.authDomain && config.projectId && config.storageBucket && config.messagingSenderId && config.appId;
+}
+
+function initializeFirebase(config) {
+    if (firebaseInitialized) {
+        return true;
+    }
+    try {
+        const app = initializeApp({
+            apiKey: config.apiKey,
+            authDomain: config.authDomain,
+            projectId: config.projectId,
+            storageBucket: config.storageBucket,
+            messagingSenderId: config.messagingSenderId,
+            appId: config.appId
+        });
+        firebaseDb = getFirestore(app);
+        firebaseInitialized = true;
+        saveFirebaseConfig(config);
+        return true;
+    } catch (error) {
+        console.error('Firebase initialization error:', error);
         return false;
     }
+}
 
-    if (!githubSettings.owner || !githubSettings.repo || !githubSettings.token) {
-        addBotMessage('⚠️ GitHub save failed: owner, repo, and token are required.');
+async function saveQAToFirebase(qa) {
+    if (!firebaseInitialized || !firebaseDb) {
+        addBotMessage('⚠️ Firebase is not initialized.');
         return false;
     }
 
     try {
-        const fileUrl = `https://api.github.com/repos/${githubSettings.owner}/${githubSettings.repo}/contents/qa-data.json?ref=${githubSettings.branch}`;
-        const getResponse = await fetch(fileUrl, {
-            headers: {
-                Authorization: `token ${githubSettings.token}`,
-                Accept: 'application/vnd.github+json'
-            }
-        });
-
-        if (!getResponse.ok) {
-            const errorText = await getResponse.text();
-            throw new Error(`Unable to read qa-data.json from GitHub. ${getResponse.status}: ${errorText}`);
-        }
-
-        const existingFile = await getResponse.json();
-        const sha = existingFile.sha;
-        const content = btoa(unescape(encodeURIComponent(JSON.stringify(qaData, null, 4))));
-
-        const updateResponse = await fetch(`https://api.github.com/repos/${githubSettings.owner}/${githubSettings.repo}/contents/qa-data.json`, {
-            method: 'PUT',
-            headers: {
-                Authorization: `token ${githubSettings.token}`,
-                Accept: 'application/vnd.github+json',
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                message: `Add new Q&A: ${qa.question}`,
-                content,
-                sha,
-                branch: githubSettings.branch
-            })
-        });
-
-        if (!updateResponse.ok) {
-            const errorText = await updateResponse.text();
-            throw new Error(`GitHub save failed: ${updateResponse.status} ${errorText}`);
-        }
-
-        addBotMessage('✅ Saved new Q&A to GitHub! The repository file was updated.');
+        await addDoc(collection(firebaseDb, 'qa'), qa);
+        addBotMessage('✅ Saved new Q&A to Firebase!');
         return true;
     } catch (error) {
-        console.error('GitHub save error:', error);
-        addBotMessage('⚠️ GitHub save failed. Check your token/settings and console for details.');
+        console.error('Error saving Q&A to Firebase:', error);
+        addBotMessage('⚠️ Firebase save failed. Check your config and Firestore rules.');
         return false;
+    }
+}
+
+function saveFirebaseConfig(config) {
+    localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(config));
+}
+
+function loadFirebaseConfig() {
+    try {
+        const saved = localStorage.getItem(FIREBASE_CONFIG_KEY);
+        if (!saved) return;
+
+        const config = JSON.parse(saved);
+        document.getElementById('firebaseApiKey').value = config.apiKey || '';
+        document.getElementById('firebaseAuthDomain').value = config.authDomain || '';
+        document.getElementById('firebaseProjectId').value = config.projectId || '';
+        document.getElementById('firebaseStorageBucket').value = config.storageBucket || '';
+        document.getElementById('firebaseMessagingSenderId').value = config.messagingSenderId || '';
+        document.getElementById('firebaseAppId').value = config.appId || '';
+        document.getElementById('firebaseAutoSave').checked = config.autoSave !== false;
+    } catch (error) {
+        console.warn('Could not load saved Firebase config:', error);
+    }
+}
+
+async function loadQAData() {
+    const firebaseConfig = getFirebaseConfig();
+    if (firebaseConfig.autoSave && isFirebaseConfigValid(firebaseConfig)) {
+        const initialized = initializeFirebase(firebaseConfig);
+        if (initialized) {
+            await loadQADataFromFirebase();
+            return;
+        }
+    }
+
+    try {
+        const response = await fetch('qa-data.json');
+        qaData = await response.json();
+        console.log('Loaded Q&A data:', qaData);
+    } catch (error) {
+        console.error('Error loading Q&A data:', error);
+        addBotMessage('⚠️ Could not load Q&A data. Please check qa-data.json file.');
+    }
+}
+
+async function loadQADataFromFirebase() {
+    try {
+        const snapshot = await getDocs(collection(firebaseDb, 'qa'));
+        qaData = snapshot.docs.map(doc => doc.data());
+        console.log('Loaded Q&A data from Firebase:', qaData);
+    } catch (error) {
+        console.error('Error loading Firebase Q&A data:', error);
+        addBotMessage('⚠️ Could not load Q&A data from Firebase. Check your config and Firestore rules.');
     }
 }
 

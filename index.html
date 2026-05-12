@@ -33,19 +33,20 @@
                     class="form-textarea"
                 ></textarea>
 
-                <div class="github-settings">
-                    <h4>GitHub Auto-Save (optional)</h4>
-                    <div class="owner-repo-row">
-                        <input type="text" id="githubOwner" placeholder="GitHub owner/user" class="form-input">
-                        <input type="text" id="githubRepo" placeholder="Repository name" class="form-input">
-                    </div>
-                    <input type="text" id="githubBranch" placeholder="Branch (main)" class="form-input" value="main">
-                    <input type="password" id="githubToken" placeholder="GitHub token (repo scope)" class="form-input">
-                    <label class="github-checkbox">
-                        <input type="checkbox" id="githubAutoSave" checked>
-                        Save new Q&A directly to GitHub on submit
+                <div class="firebase-settings">
+                    <h4>Firebase Settings</h4>
+                    <p class="firebase-note">Provide your Firebase project config to save Q&As directly to Firestore. You can leave these blank if you want to use the local demo data only.</p>
+                    <input type="text" id="firebaseApiKey" placeholder="API Key" class="form-input">
+                    <input type="text" id="firebaseAuthDomain" placeholder="Auth Domain" class="form-input">
+                    <input type="text" id="firebaseProjectId" placeholder="Project ID" class="form-input">
+                    <input type="text" id="firebaseStorageBucket" placeholder="Storage Bucket" class="form-input">
+                    <input type="text" id="firebaseMessagingSenderId" placeholder="Messaging Sender ID" class="form-input">
+                    <input type="text" id="firebaseAppId" placeholder="App ID" class="form-input">
+                    <label class="firebase-checkbox">
+                        <input type="checkbox" id="firebaseAutoSave" checked>
+                        Save new Q&A directly to Firebase on submit
                     </label>
-                    <p class="github-note">GitHub save is required for new Q&A entries. Provide a personal access token with `repo` scope. If this app is on GitHub Pages, owner/repo fields may auto-fill from the page URL.</p>
+                    <p class="firebase-note">To make this work, configure Firestore rules to allow read/write for your app or enable authentication as needed.</p>
                 </div>
 
                 <div class="form-buttons">
@@ -72,6 +73,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
 </body>
 </html>
