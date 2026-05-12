@@ -141,7 +141,7 @@ function toggleAddQA() {
 /**
  * Save a new question and answer to qaData and localStorage
  */
-function saveQA() {
+async function saveQA() {
     const question = document.getElementById('newQuestion').value.trim();
     const answer = document.getElementById('newAnswer').value.trim();
 
@@ -169,11 +169,86 @@ function saveQA() {
     // Save to localStorage
     saveQAToStorage(newQA);
 
+    // Try GitHub auto-save if settings are provided
+    await saveQAOnGitHub(newQA);
+
     // Update UI
     addBotMessage(`✅ Added new Q&A! Question: "${question}"`);
     toggleAddQA();
 
     console.log('Current Q&A data:', qaData);
+}
+
+/**
+ * Get GitHub settings from the form
+ */
+function getGitHubSettings() {
+    return {
+        owner: document.getElementById('githubOwner').value.trim(),
+        repo: document.getElementById('githubRepo').value.trim(),
+        branch: document.getElementById('githubBranch').value.trim() || 'main',
+        token: document.getElementById('githubToken').value.trim(),
+        autoSave: document.getElementById('githubAutoSave').checked
+    };
+}
+
+/**
+ * Save a Q&A pair to GitHub by updating qa-data.json in the repository.
+ */
+async function saveQAOnGitHub(qa) {
+    const settings = getGitHubSettings();
+    if (!settings.autoSave) {
+        return;
+    }
+
+    if (!settings.owner || !settings.repo || !settings.token) {
+        addBotMessage('⚠️ GitHub auto-save was skipped: owner, repo, and token are required.');
+        return;
+    }
+
+    try {
+        const fileUrl = `https://api.github.com/repos/${settings.owner}/${settings.repo}/contents/qa-data.json?ref=${settings.branch}`;
+        const getResponse = await fetch(fileUrl, {
+            headers: {
+                Authorization: `token ${settings.token}`,
+                Accept: 'application/vnd.github+json'
+            }
+        });
+
+        if (!getResponse.ok) {
+            const errorText = await getResponse.text();
+            throw new Error(`Unable to read qa-data.json from GitHub. ${getResponse.status}: ${errorText}`);
+        }
+
+        const existingFile = await getResponse.json();
+        const sha = existingFile.sha;
+        const content = btoa(unescape(encodeURIComponent(JSON.stringify(qaData, null, 4))));
+
+        const updateResponse = await fetch(`https://api.github.com/repos/${settings.owner}/${settings.repo}/contents/qa-data.json`, {
+            method: 'PUT',
+            headers: {
+                Authorization: `token ${settings.token}`,
+                Accept: 'application/vnd.github+json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                message: `Add new Q&A: ${qa.question}`,
+                content,
+                sha,
+                branch: settings.branch
+            })
+        });
+
+        if (!updateResponse.ok) {
+            const errorText = await updateResponse.text();
+            throw new Error(`GitHub save failed: ${updateResponse.status} ${errorText}`);
+        }
+
+        addBotMessage('✅ Saved new Q&A to GitHub! The repository file was updated.');
+    } catch (error) {
+        console.error('GitHub save error:', error);
+        addBotMessage('⚠️ GitHub auto-save failed. Check your token/settings and console for details.');
+    }
 }
 
 /**

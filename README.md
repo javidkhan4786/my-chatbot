@@ -41,10 +41,17 @@ You can now add new questions and answers directly in the chatbot:
 2. Enter your question and answer
 3. Click **Save Q&A**
 4. The chatbot will immediately recognize your new question
-5. Click **📥 Download** to export all Q&As (original + added) as a `qa-data.json` file
-6. Update your repository with the downloaded file to persist your Q&As
+5. If you want, enter GitHub settings and token to auto-save the new Q&A to `qa-data.json`
+6. Click **📥 Download** to export all Q&As (original + added) as a `qa-data.json` file
+7. Update your repository with the downloaded file to keep your Q&As permanently
 
 **Note:** New Q&As are saved in your browser's localStorage for the current session. To keep them permanently, download and update the `qa-data.json` file in your repository.
+
+> To auto-save directly to GitHub, provide:
+> - GitHub owner/user
+> - Repository name
+> - Branch (usually `main`)
+> - Personal access token with `repo` permissions
 
 ### 3. Customize the Appearance (Optional)
 

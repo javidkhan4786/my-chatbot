@@ -32,6 +32,22 @@
                     placeholder="Enter your answer..." 
                     class="form-textarea"
                 ></textarea>
+
+                <div class="github-settings">
+                    <h4>GitHub Auto-Save (optional)</h4>
+                    <div class="owner-repo-row">
+                        <input type="text" id="githubOwner" placeholder="GitHub owner/user" class="form-input">
+                        <input type="text" id="githubRepo" placeholder="Repository name" class="form-input">
+                    </div>
+                    <input type="text" id="githubBranch" placeholder="Branch (main)" class="form-input" value="main">
+                    <input type="password" id="githubToken" placeholder="GitHub token (repo scope)" class="form-input">
+                    <label class="github-checkbox">
+                        <input type="checkbox" id="githubAutoSave" checked>
+                        Save new Q&A directly to GitHub on submit
+                    </label>
+                    <p class="github-note">Enter a GitHub personal access token with repo scope. This is stored only in your browser.</p>
+                </div>
+
                 <div class="form-buttons">
                     <button onclick="saveQA()">Save Q&A</button>
                     <button onclick="toggleAddQA()" class="cancel-btn">Cancel</button>
