@@ -33,9 +33,6 @@ async function loadQAData() {
         const response = await fetch('qa-data.json');
         qaData = await response.json();
         console.log('Loaded Q&A data:', qaData);
-        
-        // Load any saved Q&As from localStorage
-        loadQADataFromStorage();
     } catch (error) {
         console.error('Error loading Q&A data:', error);
         addBotMessage('⚠️ Could not load Q&A data. Please check qa-data.json file.');
@@ -162,7 +159,7 @@ function toggleAddQA() {
 }
 
 /**
- * Save a new question and answer to qaData and localStorage
+ * Save a new question and answer to GitHub and update qaData
  */
 async function saveQA() {
     const question = document.getElementById('newQuestion').value.trim();
@@ -185,17 +182,21 @@ async function saveQA() {
         return;
     }
 
-    // Add to qaData
+    // Add the new Q&A only after GitHub save succeeds
     const newQA = { question, answer };
+    const settings = getGitHubSettings();
+
+    if (!settings.autoSave || !settings.owner || !settings.repo || !settings.token) {
+        alert('GitHub save is required. Please provide repository owner, name, branch, and token.');
+        return;
+    }
+
+    const saved = await saveQAOnGitHub(newQA, settings);
+    if (!saved) {
+        return;
+    }
+
     qaData.push(newQA);
-
-    // Save to localStorage
-    saveQAToStorage(newQA);
-
-    // Try GitHub auto-save if settings are provided
-    await saveQAOnGitHub(newQA);
-
-    // Update UI
     addBotMessage(`✅ Added new Q&A! Question: "${question}"`);
     toggleAddQA();
 
@@ -224,22 +225,23 @@ function getGitHubSettings() {
 /**
  * Save a Q&A pair to GitHub by updating qa-data.json in the repository.
  */
-async function saveQAOnGitHub(qa) {
-    const settings = getGitHubSettings();
-    if (!settings.autoSave) {
-        return;
+async function saveQAOnGitHub(qa, settings = null) {
+    const githubSettings = settings || getGitHubSettings();
+    if (!githubSettings.autoSave) {
+        addBotMessage('⚠️ GitHub save is disabled. Enable auto-save to save online.');
+        return false;
     }
 
-    if (!settings.owner || !settings.repo || !settings.token) {
-        addBotMessage('⚠️ GitHub auto-save was skipped: owner, repo, and token are required.');
-        return;
+    if (!githubSettings.owner || !githubSettings.repo || !githubSettings.token) {
+        addBotMessage('⚠️ GitHub save failed: owner, repo, and token are required.');
+        return false;
     }
 
     try {
-        const fileUrl = `https://api.github.com/repos/${settings.owner}/${settings.repo}/contents/qa-data.json?ref=${settings.branch}`;
+        const fileUrl = `https://api.github.com/repos/${githubSettings.owner}/${githubSettings.repo}/contents/qa-data.json?ref=${githubSettings.branch}`;
         const getResponse = await fetch(fileUrl, {
             headers: {
-                Authorization: `token ${settings.token}`,
+                Authorization: `token ${githubSettings.token}`,
                 Accept: 'application/vnd.github+json'
             }
         });
@@ -253,10 +255,10 @@ async function saveQAOnGitHub(qa) {
         const sha = existingFile.sha;
         const content = btoa(unescape(encodeURIComponent(JSON.stringify(qaData, null, 4))));
 
-        const updateResponse = await fetch(`https://api.github.com/repos/${settings.owner}/${settings.repo}/contents/qa-data.json`, {
+        const updateResponse = await fetch(`https://api.github.com/repos/${githubSettings.owner}/${githubSettings.repo}/contents/qa-data.json`, {
             method: 'PUT',
             headers: {
-                Authorization: `token ${settings.token}`,
+                Authorization: `token ${githubSettings.token}`,
                 Accept: 'application/vnd.github+json',
                 'Content-Type': 'application/json'
             },
@@ -264,7 +266,7 @@ async function saveQAOnGitHub(qa) {
                 message: `Add new Q&A: ${qa.question}`,
                 content,
                 sha,
-                branch: settings.branch
+                branch: githubSettings.branch
             })
         });
 
@@ -274,38 +276,11 @@ async function saveQAOnGitHub(qa) {
         }
 
         addBotMessage('✅ Saved new Q&A to GitHub! The repository file was updated.');
+        return true;
     } catch (error) {
         console.error('GitHub save error:', error);
-        addBotMessage('⚠️ GitHub auto-save failed. Check your token/settings and console for details.');
-    }
-}
-
-/**
- * Save a single Q&A pair to localStorage
- */
-function saveQAToStorage(qa) {
-    try {
-        const savedQAs = JSON.parse(localStorage.getItem('savedQAs')) || [];
-        savedQAs.push(qa);
-        localStorage.setItem('savedQAs', JSON.stringify(savedQAs));
-        console.log('Saved to localStorage:', qa);
-    } catch (error) {
-        console.error('Error saving to localStorage:', error);
-    }
-}
-
-/**
- * Load Q&A data from localStorage and merge with qaData
- */
-function loadQADataFromStorage() {
-    try {
-        const savedQAs = JSON.parse(localStorage.getItem('savedQAs')) || [];
-        if (savedQAs.length > 0) {
-            qaData = [...qaData, ...savedQAs];
-            console.log('Loaded saved Q&As from localStorage:', savedQAs);
-        }
-    } catch (error) {
-        console.error('Error loading from localStorage:', error);
+        addBotMessage('⚠️ GitHub save failed. Check your token/settings and console for details.');
+        return false;
     }
 }
 
@@ -329,16 +304,6 @@ function downloadQA() {
     } catch (error) {
         console.error('Error downloading Q&A data:', error);
         alert('Error downloading file. Check console for details.');
-    }
-}
-
-/**
- * Clear all saved Q&As from localStorage
- */
-function clearSavedQAs() {
-    if (confirm('Clear all saved Q&As? (This only clears what you added in this session)')) {
-        localStorage.removeItem('savedQAs');
-        addBotMessage('🗑️ Cleared all saved Q&As from this session.');
     }
 }
 
