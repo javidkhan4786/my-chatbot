@@ -6,6 +6,17 @@ let firebaseDb = null;
 let firebaseInitialized = false;
 const FIREBASE_CONFIG_KEY = 'chatbotFirebaseConfig';
 
+function mergeQAData(items) {
+    const existing = new Map(qaData.map(item => [item.question.toLowerCase(), item]));
+    for (const item of items) {
+        const key = item.question.toLowerCase();
+        if (!existing.has(key)) {
+            existing.set(key, item);
+        }
+    }
+    qaData = Array.from(existing.values());
+}
+
 // Load Q&A data when page loads
 document.addEventListener('DOMContentLoaded', () => {
     loadFirebaseConfig();
@@ -156,25 +167,29 @@ async function saveQA() {
     }
 
     const firebaseConfig = getFirebaseConfig();
-    if (!firebaseConfig.autoSave || !isFirebaseConfigValid(firebaseConfig)) {
-        alert('Firebase save is required. Please fill all Firebase config fields and keep auto-save enabled.');
-        return;
-    }
+    const newQA = { question, answer, createdAt: new Date().toISOString() };
+    let savedOnline = false;
 
-    const newQA = { question, answer, createdAt: new Date() };
-    const initialized = initializeFirebase(firebaseConfig);
-    if (!initialized) {
-        alert('Firebase initialization failed. Check your configuration.');
-        return;
-    }
-
-    const saved = await saveQAToFirebase(newQA);
-    if (!saved) {
-        return;
+    if (firebaseConfig.autoSave) {
+        if (isFirebaseConfigValid(firebaseConfig)) {
+            const initialized = initializeFirebase(firebaseConfig);
+            if (initialized) {
+                savedOnline = await saveQAToFirebase(newQA);
+            } else {
+                addBotMessage('⚠️ Firebase initialization failed. Q&A will be saved locally only.');
+            }
+        } else {
+            addBotMessage('⚠️ Firebase config is incomplete. Q&A will be saved locally only.');
+        }
     }
 
     qaData.push(newQA);
-    addBotMessage(`✅ Added new Q&A! Question: "${question}"`);
+    saveQAToStorage(newQA);
+    if (savedOnline) {
+        addBotMessage(`✅ Added new Q&A and saved it to Firebase! Question: "${question}"`);
+    } else {
+        addBotMessage(`✅ Added new Q&A locally. Enable Firebase to save online. Question: "${question}"`);
+    }
     toggleAddQA();
 
     console.log('Current Q&A data:', qaData);
@@ -264,6 +279,7 @@ async function loadQAData() {
         const initialized = initializeFirebase(firebaseConfig);
         if (initialized) {
             await loadQADataFromFirebase();
+            loadQADataFromStorage();
             return;
         }
     }
@@ -272,9 +288,11 @@ async function loadQAData() {
         const response = await fetch('qa-data.json');
         qaData = await response.json();
         console.log('Loaded Q&A data:', qaData);
+        loadQADataFromStorage();
     } catch (error) {
         console.error('Error loading Q&A data:', error);
         addBotMessage('⚠️ Could not load Q&A data. Please check qa-data.json file.');
+        loadQADataFromStorage();
     }
 }
 
@@ -286,6 +304,29 @@ async function loadQADataFromFirebase() {
     } catch (error) {
         console.error('Error loading Firebase Q&A data:', error);
         addBotMessage('⚠️ Could not load Q&A data from Firebase. Check your config and Firestore rules.');
+    }
+}
+
+function saveQAToStorage(qa) {
+    try {
+        const savedQAs = JSON.parse(localStorage.getItem('savedQAs')) || [];
+        savedQAs.push(qa);
+        localStorage.setItem('savedQAs', JSON.stringify(savedQAs));
+        console.log('Saved to localStorage:', qa);
+    } catch (error) {
+        console.error('Error saving to localStorage:', error);
+    }
+}
+
+function loadQADataFromStorage() {
+    try {
+        const savedQAs = JSON.parse(localStorage.getItem('savedQAs')) || [];
+        if (savedQAs.length > 0) {
+            mergeQAData(savedQAs);
+            console.log('Loaded saved Q&As from localStorage:', savedQAs);
+        }
+    } catch (error) {
+        console.error('Error loading from localStorage:', error);
     }
 }
 
