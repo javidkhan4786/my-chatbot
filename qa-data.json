@@ -1,0 +1,42 @@
+[
+    {
+        "question": "What is this chatbot?",
+        "answer": "This is a Q&A chatbot built with HTML, CSS, and JavaScript. It runs entirely in your browser using GitHub Pages. You can add your own questions and answers by editing the qa-data.json file."
+    },
+    {
+        "question": "How do I add my own questions and answers?",
+        "answer": "Edit the qa-data.json file in the repository. Add new objects with 'question' and 'answer' properties. Each question-answer pair should be separated by a comma. Then push your changes to GitHub, and your chatbot will automatically use the updated content."
+    },
+    {
+        "question": "How does the chatbot match my questions?",
+        "answer": "The chatbot uses a keyword matching algorithm to find similar questions. It breaks your input into words and compares them with stored questions. If it finds a good match, it returns the corresponding answer. Otherwise, it suggests rephrasing your question."
+    },
+    {
+        "question": "Can I customize the chatbot appearance?",
+        "answer": "Yes! Edit the style.css file to change colors, fonts, and layout. Modify the HTML structure in index.html to add more features. You can customize the gradient colors, button styles, and message bubble designs."
+    },
+    {
+        "question": "Is this free to use?",
+        "answer": "Yes! The chatbot is completely free and runs on GitHub Pages. GitHub Pages offers free hosting for static websites, so you won't pay anything. You only need a GitHub account to deploy it."
+    },
+    {
+        "question": "How do I deploy this on GitHub Pages?",
+        "answer": "Push your repository to GitHub. Go to Settings > Pages and set the source branch to 'main' (or 'master'). Select the root folder as the source and save. Your site will be live at https://yourusername.github.io/my-chatbot/"
+    },
+    {
+        "question": "What information is stored or logged?",
+        "answer": "Nothing! This chatbot is completely private. All data stays in your browser. Conversations are not logged anywhere. The only data used is what you define in the qa-data.json file."
+    },
+    {
+        "question": "Can I use this for my business?",
+        "answer": "Absolutely! You can customize it with your business's questions and answers, branding, and colors. It's perfect for FAQs, customer support, or knowledge bases. Feel free to modify and deploy it however you like."
+    },
+    {
+        "question": "How do I make the chatbot smarter?",
+        "answer": "Add more question-answer pairs to qa-data.json. You can also improve the matching algorithm in script.js. Consider adding variations of common questions to increase match accuracy."
+    },
+    {
+        "question": "What if I have an issue?",
+        "answer": "Check your browser's console (F12) for errors. Make sure qa-data.json is valid JSON format. Verify that all files (index.html, style.css, script.js, qa-data.json) are in the same directory. Try clearing your browser cache and reloading the page."
+    }
+]
