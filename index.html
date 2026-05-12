@@ -35,7 +35,7 @@
 
                 <div class="firebase-settings">
                     <h4>Firebase Settings</h4>
-                    <p class="firebase-note">Provide your Firebase project config to save Q&As directly to Firestore. You can leave these blank if you want to use the local demo data only.</p>
+                    <p class="firebase-note">Provide your Firebase project config to save Q&As directly to Firestore. Leave these blank to save Q&As locally in your browser only.</p>
                     <input type="text" id="firebaseApiKey" placeholder="API Key" class="form-input">
                     <input type="text" id="firebaseAuthDomain" placeholder="Auth Domain" class="form-input">
                     <input type="text" id="firebaseProjectId" placeholder="Project ID" class="form-input">
@@ -43,7 +43,7 @@
                     <input type="text" id="firebaseMessagingSenderId" placeholder="Messaging Sender ID" class="form-input">
                     <input type="text" id="firebaseAppId" placeholder="App ID" class="form-input">
                     <label class="firebase-checkbox">
-                        <input type="checkbox" id="firebaseAutoSave" checked>
+                        <input type="checkbox" id="firebaseAutoSave">
                         Save new Q&A directly to Firebase on submit
                     </label>
                     <p class="firebase-note">To make this work, configure Firestore rules to allow read/write for your app or enable authentication as needed.</p>

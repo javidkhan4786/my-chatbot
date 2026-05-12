@@ -41,10 +41,10 @@ You can now add new questions and answers directly in the chatbot:
 2. Enter your question and answer
 3. Click **Save Q&A**
 4. The chatbot will immediately recognize your new question
-5. If you want, enter Firebase settings to auto-save the new Q&A to Firestore
+5. If you want, enter Firebase settings to auto-save the new Q&A to Firestore, or fill them in the file `firebase-config.js`
 6. Click **📥 Download** to export all Q&As (original + added) as a `qa-data.json` file
 
-**Note:** New Q&As are saved directly to Firebase Firestore when Firebase save is enabled. Provide your Firebase web app config and ensure Firestore rules allow the app to read and write.
+**Note:** New Q&As are saved directly to Firebase Firestore when Firebase save is enabled. Provide your Firebase web app config in the form or the `firebase-config.js` file, and ensure Firestore rules allow the app to read and write.
 
 ### 3. Customize the Appearance (Optional)
 

@@ -1,5 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.16.0/firebase-app.js';
 import { getFirestore, collection, addDoc, getDocs } from 'https://www.gstatic.com/firebasejs/10.16.0/firebase-firestore.js';
+import { FIREBASE_CONFIG as DEFAULT_FIREBASE_CONFIG } from './firebase-config.js';
 
 let qaData = [];
 let firebaseDb = null;
@@ -196,14 +197,22 @@ async function saveQA() {
 }
 
 function getFirebaseConfig() {
+    const apiKeyInput = document.getElementById('firebaseApiKey');
+    const authDomainInput = document.getElementById('firebaseAuthDomain');
+    const projectIdInput = document.getElementById('firebaseProjectId');
+    const storageBucketInput = document.getElementById('firebaseStorageBucket');
+    const messagingSenderIdInput = document.getElementById('firebaseMessagingSenderId');
+    const appIdInput = document.getElementById('firebaseAppId');
+    const autoSaveInput = document.getElementById('firebaseAutoSave');
+
     return {
-        apiKey: document.getElementById('firebaseApiKey').value.trim(),
-        authDomain: document.getElementById('firebaseAuthDomain').value.trim(),
-        projectId: document.getElementById('firebaseProjectId').value.trim(),
-        storageBucket: document.getElementById('firebaseStorageBucket').value.trim(),
-        messagingSenderId: document.getElementById('firebaseMessagingSenderId').value.trim(),
-        appId: document.getElementById('firebaseAppId').value.trim(),
-        autoSave: document.getElementById('firebaseAutoSave').checked
+        apiKey: apiKeyInput.value.trim() || DEFAULT_FIREBASE_CONFIG.apiKey,
+        authDomain: authDomainInput.value.trim() || DEFAULT_FIREBASE_CONFIG.authDomain,
+        projectId: projectIdInput.value.trim() || DEFAULT_FIREBASE_CONFIG.projectId,
+        storageBucket: storageBucketInput.value.trim() || DEFAULT_FIREBASE_CONFIG.storageBucket,
+        messagingSenderId: messagingSenderIdInput.value.trim() || DEFAULT_FIREBASE_CONFIG.messagingSenderId,
+        appId: appIdInput.value.trim() || DEFAULT_FIREBASE_CONFIG.appId,
+        autoSave: autoSaveInput.checked || DEFAULT_FIREBASE_CONFIG.autoSave
     };
 }
 
@@ -258,9 +267,8 @@ function saveFirebaseConfig(config) {
 function loadFirebaseConfig() {
     try {
         const saved = localStorage.getItem(FIREBASE_CONFIG_KEY);
-        if (!saved) return;
+        const config = saved ? JSON.parse(saved) : DEFAULT_FIREBASE_CONFIG;
 
-        const config = JSON.parse(saved);
         document.getElementById('firebaseApiKey').value = config.apiKey || '';
         document.getElementById('firebaseAuthDomain').value = config.authDomain || '';
         document.getElementById('firebaseProjectId').value = config.projectId || '';
